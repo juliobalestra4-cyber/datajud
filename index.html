@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Painel de Processos | DataJud</title>
+<title>Painel de Processos</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:#0f1117;color:#e2e8f0;font:15px system-ui,sans-serif;min-height:100vh}
@@ -16,7 +16,7 @@ header span{font-size:12px;background:#3b82f6;color:white;padding:3px 8px;border
 .inp{flex:1;min-width:200px;padding:13px 16px;background:#0f1117;border:1px solid #2d3148;border-radius:10px;color:#e2e8f0;font:15px system-ui,sans-serif;outline:none;transition:border-color .2s}
 .inp:focus{border-color:#3b82f6}
 .inp::placeholder{color:#4b5563}
-.btn{padding:13px 24px;background:#3b82f6;color:white;border:none;border-radius:10px;font:600 15px system-ui;cursor:pointer;transition:background .2s}
+.btn{padding:13px 28px;background:#3b82f6;color:white;border:none;border-radius:10px;font:600 15px system-ui;cursor:pointer;transition:background .2s}
 .btn:hover{background:#2563eb}
 .btn:disabled{background:#374151;cursor:not-allowed}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:28px}
@@ -25,10 +25,13 @@ header span{font-size:12px;background:#3b82f6;color:white;padding:3px 8px;border
 .stat-label{font-size:12px;color:#9ca3af;margin-top:4px}
 .card{background:#1a1d2e;border:1px solid #2d3148;border-radius:14px;padding:22px;margin-bottom:14px;transition:border-color .2s}
 .card:hover{border-color:#3b82f6}
-.card-top{display:flex;justify-content:space-between;align-items:start;gap:12px;flex-wrap:wrap}
+.card-top{display:flex;justify-content:space-between;align-items:start;gap:12px;flex-wrap:wrap;margin-bottom:10px}
 .numero{font:600 13px monospace;color:#60a5fa}
-.badge{background:#1e3a5f;color:#60a5fa;font-size:11px;font-weight:600;padding:4px 10px;border-radius:6px}
-.classe{font-size:16px;font-weight:600;color:#fff;margin:10px 0 6px}
+.badges{display:flex;gap:8px;flex-wrap:wrap}
+.badge{font-size:11px;font-weight:600;padding:4px 10px;border-radius:6px}
+.badge-trib{background:#1e3a5f;color:#60a5fa}
+.badge-status{background:#14532d;color:#4ade80}
+.classe{font-size:16px;font-weight:600;color:#fff;margin-bottom:6px}
 .assunto{font-size:12px;color:#9ca3af;margin-bottom:10px}
 .partes{display:flex;gap:20px;flex-wrap:wrap;margin:8px 0}
 .parte-label{color:#9ca3af;font-size:11px;text-transform:uppercase;letter-spacing:.5px}
@@ -42,118 +45,118 @@ header span{font-size:12px;background:#3b82f6;color:white;padding:3px 8px;border
 .empty{text-align:center;padding:60px;color:#9ca3af}
 .error-box{background:#1f1114;border:1px solid #7f1d1d;border-radius:12px;padding:16px;color:#fca5a5;font-size:14px;margin-bottom:16px}
 [hidden]{display:none}
-@media(max-width:600px){.search-row,.stats,.partes{flex-direction:column}.stats{grid-template-columns:1fr}}
+@media(max-width:600px){.search-row,.stats{flex-direction:column}.stats{grid-template-columns:1fr}}
 </style>
 
 <header>
   <h1>⚖️ Painel de Processos</h1>
-  <span>DataJud CNJ</span>
+  <span>BuscaProcessos</span>
 </header>
 
 <div class="container">
   <div class="search-box">
-    <h2>Buscar por nome da parte</h2>
+    <h2>Buscar processos por CPF</h2>
     <div class="search-row">
-      <input class="inp" type="text" id="nome" placeholder="Ex: João da Silva" autocomplete="off">
-      <select class="inp" id="tribunal" style="max-width:220px">
-        <option value="api_publica_tjsp">TJSP — São Paulo</option>
-        <option value="api_publica_tjrj">TJRJ — Rio de Janeiro</option>
-        <option value="api_publica_tjmg">TJMG — Minas Gerais</option>
-        <option value="api_publica_tjrs">TJRS — Rio Grande do Sul</option>
-        <option value="api_publica_tjpr">TJPR — Paraná</option>
-        <option value="api_publica_tjsc">TJSC — Santa Catarina</option>
-        <option value="api_publica_tjba">TJBA — Bahia</option>
-        <option value="api_publica_tjce">TJCE — Ceará</option>
-        <option value="api_publica_tjpe">TJPE — Pernambuco</option>
-        <option value="api_publica_tjgo">TJGO — Goiás</option>
-        <option value="api_publica_tjdft">TJDFT — Distrito Federal</option>
-        <option value="api_publica_trf1">TRF1 — Federal 1ª Região</option>
-        <option value="api_publica_trf2">TRF2 — Federal 2ª Região</option>
-        <option value="api_publica_trf3">TRF3 — Federal 3ª Região</option>
-        <option value="api_publica_trf4">TRF4 — Federal 4ª Região</option>
-        <option value="api_publica_tst">TST — Trabalho Superior</option>
-        <option value="api_publica_stj">STJ — Superior Tribunal</option>
-      </select>
+      <input class="inp" type="text" id="cpf" placeholder="000.000.000-00" maxlength="14" inputmode="numeric" autocomplete="off">
       <button class="btn" id="btn" onclick="buscar()">🔍 Buscar</button>
     </div>
   </div>
 
   <div id="stats" class="stats" hidden>
-    <div class="stat"><div class="stat-num" id="s-total">0</div><div class="stat-label">Encontrados</div></div>
-    <div class="stat"><div class="stat-num" id="s-exibidos">0</div><div class="stat-label">Exibidos</div></div>
-    <div class="stat"><div class="stat-num" id="s-tribunal">—</div><div class="stat-label">Tribunal</div></div>
+    <div class="stat"><div class="stat-num" id="s-total">0</div><div class="stat-label">Processos encontrados</div></div>
+    <div class="stat"><div class="stat-num" id="s-ativos">0</div><div class="stat-label">Polo Ativo</div></div>
+    <div class="stat"><div class="stat-num" id="s-passivos">0</div><div class="stat-label">Polo Passivo</div></div>
   </div>
 
   <div id="resultado"></div>
 </div>
 
 <script>
-document.getElementById('nome').addEventListener('keydown', e => { if(e.key==='Enter') buscar() })
+  // Máscara CPF
+  document.getElementById('cpf').addEventListener('input', e => {
+    let v = e.target.value.replace(/\D/g,'').slice(0,11)
+    if(v.length>9) v=v.replace(/^(\d{3})(\d{3})(\d{3})(\d{1,2})/,'$1.$2.$3-$4')
+    else if(v.length>6) v=v.replace(/^(\d{3})(\d{3})(\d{1,3})/,'$1.$2.$3')
+    else if(v.length>3) v=v.replace(/^(\d{3})(\d{1,3})/,'$1.$2')
+    e.target.value = v
+  })
+  document.getElementById('cpf').addEventListener('keydown', e => { if(e.key==='Enter') buscar() })
 
-async function buscar(){
-  const nome = document.getElementById('nome').value.trim()
-  const tribunal = document.getElementById('tribunal').value
-  const btn = document.getElementById('btn')
-  const resultado = document.getElementById('resultado')
-  if(!nome){ resultado.innerHTML='<div class="error-box">⚠️ Digite o nome da parte.</div>'; return }
+  async function buscar(){
+    const cpf = document.getElementById('cpf').value.trim()
+    const btn = document.getElementById('btn')
+    const resultado = document.getElementById('resultado')
+    if(!cpf){ resultado.innerHTML='<div class="error-box">⚠️ Digite o CPF para buscar.</div>'; return }
 
-  btn.disabled=true; btn.textContent='Buscando...'
-  document.getElementById('stats').hidden=true
-  resultado.innerHTML='<div class="loading"><div class="spinner"></div>Consultando DataJud CNJ...</div>'
+    btn.disabled=true; btn.textContent='Buscando...'
+    document.getElementById('stats').hidden=true
+    resultado.innerHTML='<div class="loading"><div class="spinner"></div>Consultando processos...</div>'
 
-  try {
-    const resp = await fetch('/api/buscar', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ nome, tribunal })
-    })
-    const data = await resp.json()
-    if(!resp.ok){ resultado.innerHTML=`<div class="error-box">❌ ${data.error}</div>`; return }
+    try {
+      const resp = await fetch('/api/buscar', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ cpf })
+      })
+      const data = await resp.json()
+      if(!resp.ok){ resultado.innerHTML=`<div class="error-box">❌ ${data.error}</div>`; return }
 
-    const hits = data.hits?.hits || []
-    const total = data.hits?.total?.value || 0
+      const processos = data.data || data.results || data.processos || []
+      const total = processos.length
 
-    document.getElementById('s-total').textContent = total
-    document.getElementById('s-exibidos').textContent = hits.length
-    document.getElementById('s-tribunal').textContent = tribunal.replace('api_publica_','').toUpperCase()
-    document.getElementById('stats').hidden = false
+      const ativos = processos.filter(p => p.polo === 'ativo' || p.poloAtivo)
+      const passivos = processos.filter(p => p.polo === 'passivo' || p.poloPassivo)
 
-    if(!hits.length){
-      resultado.innerHTML=`<div class="empty">🔍 Nenhum processo encontrado para "<strong>${nome}</strong>".<br><small style="margin-top:8px;display:block">Tente outro tribunal ou verifique o nome.</small></div>`
-      return
+      document.getElementById('s-total').textContent = total
+      document.getElementById('s-ativos').textContent = ativos.length
+      document.getElementById('s-passivos').textContent = passivos.length
+      document.getElementById('stats').hidden = false
+
+      if(!total){
+        resultado.innerHTML=`<div class="empty">🔍 Nenhum processo encontrado para esse CPF.</div>`
+        return
+      }
+      resultado.innerHTML = processos.map(p => card(p)).join('')
+    } catch(e) {
+      resultado.innerHTML=`<div class="error-box">❌ Erro: ${e.message}</div>`
+    } finally {
+      btn.disabled=false; btn.textContent='🔍 Buscar'
     }
-    resultado.innerHTML = hits.map(h => card(h._source)).join('')
-  } catch(e) {
-    resultado.innerHTML=`<div class="error-box">❌ Erro: ${e.message}</div>`
-  } finally {
-    btn.disabled=false; btn.textContent='🔍 Buscar'
   }
-}
 
-function card(p){
-  const ativos = (p.partes||[]).filter(x=>x.polo==='AT'||x.polo==='ativo')
-  const passivos = (p.partes||[]).filter(x=>x.polo==='PA'||x.polo==='passivo')
-  const movs = p.movimentos||[]
-  const ult = movs[movs.length-1]
-  const dtAjuiz = p.dataAjuizamento ? new Date(p.dataAjuizamento).toLocaleDateString('pt-BR') : '—'
-  const dtAtual = p.dataHoraUltimaAtualizacao ? new Date(p.dataHoraUltimaAtualizacao).toLocaleDateString('pt-BR') : '—'
-  return `
-  <div class="card">
-    <div class="card-top">
-      <span class="numero">${p.numeroProcesso||'—'}</span>
-      <span class="badge">${p.tribunal||'—'}</span>
-    </div>
-    <div class="classe">${p.classe?.nome||'Classe não informada'}</div>
-    ${p.assuntos?.length?`<div class="assunto">📋 ${p.assuntos.map(a=>a.nome).join(' · ')}</div>`:''}
-    <div class="partes">
-      ${ativos.length?`<div class="parte ativo"><div class="parte-label">Polo Ativo</div>${ativos.map(a=>`<div class="parte-nome">👤 ${a.nome}</div>`).join('')}</div>`:''}
-      ${passivos.length?`<div class="parte passivo"><div class="parte-label">Polo Passivo</div>${passivos.map(a=>`<div class="parte-nome">👤 ${a.nome}</div>`).join('')}</div>`:''}
-    </div>
-    <div class="footer">
-      <span>${ult?`Último: <strong style="color:#e2e8f0">${ult.nome}</strong>`:'Sem movimentos'}</span>
-      <span>Ajuizado: ${dtAjuiz} · Atualizado: ${dtAtual}</span>
-    </div>
-  </div>`
-}
+  function card(p){
+    const numero = p.numeroProcesso || p.numero || p.cnj || '—'
+    const tribunal = p.tribunal || p.sigla || '—'
+    const classe = p.classe?.nome || p.classe || p.tipo || 'Classe não informada'
+    const assuntos = p.assuntos?.map(a=>a.nome||a).join(' · ') || p.assunto || ''
+    const ativos = p.partes?.filter(x=>x.polo==='AT'||x.tipo==='ativo') || []
+    const passivos = p.partes?.filter(x=>x.polo==='PA'||x.tipo==='passivo') || []
+    const movs = p.movimentos || p.andamentos || []
+    const ult = movs[movs.length-1]
+    const dtAjuiz = p.dataAjuizamento ? new Date(p.dataAjuizamento).toLocaleDateString('pt-BR') : '—'
+    const dtAtual = p.dataUltimaAtualizacao || p.dataHoraUltimaAtualizacao
+    const dtAtualFmt = dtAtual ? new Date(dtAtual).toLocaleDateString('pt-BR') : '—'
+
+    return `
+    <div class="card">
+      <div class="card-top">
+        <span class="numero">${numero}</span>
+        <div class="badges">
+          <span class="badge badge-trib">${tribunal}</span>
+          <span class="badge badge-status">Em andamento</span>
+        </div>
+      </div>
+      <div class="classe">${classe}</div>
+      ${assuntos?`<div class="assunto">📋 ${assuntos}</div>`:''}
+      <div class="partes">
+        ${ativos.length?`<div class="parte ativo"><div class="parte-label">Polo Ativo</div>${ativos.map(a=>`<div class="parte-nome">👤 ${a.nome}</div>`).join('')}</div>`:''}
+        ${passivos.length?`<div class="parte passivo"><div class="parte-label">Polo Passivo</div>${passivos.map(a=>`<div class="parte-nome">👤 ${a.nome}</div>`).join('')}</div>`:''}
+      </div>
+      <div class="footer">
+        <span>${ult?`Último: <strong style="color:#e2e8f0">${ult.nome||ult.descricao||ult}</strong>`:'—'}</span>
+        <span>Ajuizado: ${dtAjuiz} · Atualizado: ${dtAtualFmt}</span>
+      </div>
+    </div>`
+  }
 </script>
 </html>
