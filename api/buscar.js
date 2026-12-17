@@ -18,8 +18,12 @@ export default async function handler(req, res) {
       body: JSON.stringify({
         size: 50,
         query: {
-          wildcard: {
-            "partes.nome": { value: `*${nome.toUpperCase()}*` }
+          bool: {
+            should: [
+              { match: { "partes.nome": { query: nome, operator: "and" } } },
+              { match_phrase_prefix: { "partes.nome": nome } }
+            ],
+            minimum_should_match: 1
           }
         },
         sort: [{ "dataAjuizamento": { order: "desc" } }]
