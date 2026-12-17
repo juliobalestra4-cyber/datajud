@@ -47,12 +47,10 @@ header span{font-size:12px;background:#3b82f6;color:white;padding:3px 8px;border
 [hidden]{display:none}
 @media(max-width:600px){.search-row,.stats{flex-direction:column}.stats{grid-template-columns:1fr}}
 </style>
-
 <header>
   <h1>⚖️ Painel de Processos</h1>
   <span>BuscaProcessos</span>
 </header>
-
 <div class="container">
   <div class="search-box">
     <h2>Buscar processos por CPF</h2>
@@ -61,18 +59,14 @@ header span{font-size:12px;background:#3b82f6;color:white;padding:3px 8px;border
       <button class="btn" id="btn" onclick="buscar()">🔍 Buscar</button>
     </div>
   </div>
-
   <div id="stats" class="stats" hidden>
     <div class="stat"><div class="stat-num" id="s-total">0</div><div class="stat-label">Processos encontrados</div></div>
     <div class="stat"><div class="stat-num" id="s-ativos">0</div><div class="stat-label">Polo Ativo</div></div>
     <div class="stat"><div class="stat-num" id="s-passivos">0</div><div class="stat-label">Polo Passivo</div></div>
   </div>
-
   <div id="resultado"></div>
 </div>
-
 <script>
-  // Máscara CPF
   document.getElementById('cpf').addEventListener('input', e => {
     let v = e.target.value.replace(/\D/g,'').slice(0,11)
     if(v.length>9) v=v.replace(/^(\d{3})(\d{3})(\d{3})(\d{1,2})/,'$1.$2.$3-$4')
@@ -81,81 +75,54 @@ header span{font-size:12px;background:#3b82f6;color:white;padding:3px 8px;border
     e.target.value = v
   })
   document.getElementById('cpf').addEventListener('keydown', e => { if(e.key==='Enter') buscar() })
-
   async function buscar(){
     const cpf = document.getElementById('cpf').value.trim()
     const btn = document.getElementById('btn')
     const resultado = document.getElementById('resultado')
     if(!cpf){ resultado.innerHTML='<div class="error-box">⚠️ Digite o CPF para buscar.</div>'; return }
-
     btn.disabled=true; btn.textContent='Buscando...'
     document.getElementById('stats').hidden=true
     resultado.innerHTML='<div class="loading"><div class="spinner"></div>Consultando processos...</div>'
-
     try {
-      const resp = await fetch('/api/buscar', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ cpf })
-      })
+      const resp = await fetch('/api/buscar', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({cpf}) })
       const data = await resp.json()
       if(!resp.ok){ resultado.innerHTML=`<div class="error-box">❌ ${data.error}</div>`; return }
-
-      const processos = data.data || data.results || data.processos || []
+      const processos = data.data?.processos || []
       const total = processos.length
-
-      const ativos = processos.filter(p => p.polo === 'ativo' || p.poloAtivo)
-      const passivos = processos.filter(p => p.polo === 'passivo' || p.poloPassivo)
-
+      const ativos = processos.filter(p => p.titulo_polo_ativo)
+      const passivos = processos.filter(p => p.titulo_polo_passivo)
       document.getElementById('s-total').textContent = total
       document.getElementById('s-ativos').textContent = ativos.length
       document.getElementById('s-passivos').textContent = passivos.length
       document.getElementById('stats').hidden = false
-
-      if(!total){
-        resultado.innerHTML=`<div class="empty">🔍 Nenhum processo encontrado para esse CPF.</div>`
-        return
-      }
+      if(!total){ resultado.innerHTML=`<div class="empty">🔍 Nenhum processo encontrado para esse CPF.</div>`; return }
       resultado.innerHTML = processos.map(p => card(p)).join('')
     } catch(e) {
       resultado.innerHTML=`<div class="error-box">❌ Erro: ${e.message}</div>`
-    } finally {
-      btn.disabled=false; btn.textContent='🔍 Buscar'
-    }
+    } finally { btn.disabled=false; btn.textContent='🔍 Buscar' }
   }
-
   function card(p){
-    const numero = p.numeroProcesso || p.numero || p.cnj || '—'
-    const tribunal = p.tribunal || p.sigla || '—'
-    const classe = p.classe?.nome || p.classe || p.tipo || 'Classe não informada'
-    const assuntos = p.assuntos?.map(a=>a.nome||a).join(' · ') || p.assunto || ''
-    const ativos = p.partes?.filter(x=>x.polo==='AT'||x.tipo==='ativo') || []
-    const passivos = p.partes?.filter(x=>x.polo==='PA'||x.tipo==='passivo') || []
-    const movs = p.movimentos || p.andamentos || []
-    const ult = movs[movs.length-1]
-    const dtAjuiz = p.dataAjuizamento ? new Date(p.dataAjuizamento).toLocaleDateString('pt-BR') : '—'
-    const dtAtual = p.dataUltimaAtualizacao || p.dataHoraUltimaAtualizacao
-    const dtAtualFmt = dtAtual ? new Date(dtAtual).toLocaleDateString('pt-BR') : '—'
-
-    return `
-    <div class="card">
-      <div class="card-top">
-        <span class="numero">${numero}</span>
-        <div class="badges">
-          <span class="badge badge-trib">${tribunal}</span>
-          <span class="badge badge-status">Em andamento</span>
-        </div>
-      </div>
+    const fonte = p.fontes?.[0], capa = fonte?.capa
+    const numero = p.numero_cnj || '—'
+    const tribunal = fonte?.sigla || fonte?.tribunal?.sigla || '—'
+    const classe = capa?.classe || '—'
+    const assunto = capa?.assunto || ''
+    const envolvidos = fonte?.envolvidos || []
+    const ativos = envolvidos.filter(e => e.polo === 'ATIVO')
+    const passivos = envolvidos.filter(e => e.polo === 'PASSIVO')
+    const ultMov = capa?.ultimo_movimento?.descricao || '—'
+    const dtInicio = p.data_inicio ? new Date(p.data_inicio).toLocaleDateString('pt-BR') : '—'
+    const dtUlt = p.data_ultima_movimentacao ? new Date(p.data_ultima_movimentacao).toLocaleDateString('pt-BR') : '—'
+    const valor = capa?.valor_causa?.valor_formatado || ''
+    return `<div class="card">
+      <div class="card-top"><span class="numero">${numero}</span><div class="badges"><span class="badge badge-trib">${tribunal}</span><span class="badge badge-status">Em andamento</span></div></div>
       <div class="classe">${classe}</div>
-      ${assuntos?`<div class="assunto">📋 ${assuntos}</div>`:''}
+      ${assunto?`<div class="assunto">📋 ${assunto}${valor?' · '+valor:''}</div>`:''}
       <div class="partes">
-        ${ativos.length?`<div class="parte ativo"><div class="parte-label">Polo Ativo</div>${ativos.map(a=>`<div class="parte-nome">👤 ${a.nome}</div>`).join('')}</div>`:''}
-        ${passivos.length?`<div class="parte passivo"><div class="parte-label">Polo Passivo</div>${passivos.map(a=>`<div class="parte-nome">👤 ${a.nome}</div>`).join('')}</div>`:''}
+        ${ativos.length?`<div class="parte ativo"><div class="parte-label">Polo Ativo</div>${ativos.map(a=>`<div class="parte-nome">👤 ${a.nome}</div>`).join('')}</div>`:`<div class="parte ativo"><div class="parte-label">Polo Ativo</div><div class="parte-nome">👤 ${p.titulo_polo_ativo||'—'}</div></div>`}
+        ${passivos.length?`<div class="parte passivo"><div class="parte-label">Polo Passivo</div>${passivos.map(a=>`<div class="parte-nome">👤 ${a.nome}</div>`).join('')}</div>`:`<div class="parte passivo"><div class="parte-label">Polo Passivo</div><div class="parte-nome">👤 ${p.titulo_polo_passivo||'—'}</div></div>`}
       </div>
-      <div class="footer">
-        <span>${ult?`Último: <strong style="color:#e2e8f0">${ult.nome||ult.descricao||ult}</strong>`:'—'}</span>
-        <span>Ajuizado: ${dtAjuiz} · Atualizado: ${dtAtualFmt}</span>
-      </div>
+      <div class="footer"><span>Último: <strong style="color:#e2e8f0">${ultMov}</strong></span><span>Início: ${dtInicio} · Atualizado: ${dtUlt}</span></div>
     </div>`
   }
 </script>
