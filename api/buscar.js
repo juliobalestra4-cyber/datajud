@@ -8,32 +8,45 @@ export default async function handler(req, res) {
   const { nome, tribunal } = req.body
   if (!nome || !tribunal) return res.status(400).json({ error: 'Nome e tribunal obrigatórios' })
 
-  try {
-    const resp = await fetch(`https://api-publica.datajud.cnj.jus.br/${tribunal}/_search`, {
-      method: 'POST',
-      headers: {
-        'Authorization': `APIKey ${process.env.DATAJUD_KEY}`,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        size: 50,
-        query: {
-          bool: {
-            should: [
-              { match: { "partes.nome": { query: nome, operator: "and" } } },
-              { match_phrase_prefix: { "partes.nome": nome } }
-            ],
-            minimum_should_match: 1
-          }
-        },
-        sort: [{ "dataAjuizamento": { order: "desc" } }]
-      })
-    })
+  const nomeUpper = nome.toUpperCase()
 
-    const data = await resp.json()
-    if (!resp.ok) return res.status(resp.status).json({ error: data.error?.reason || 'Erro na API' })
-    return res.status(200).json(data)
-  } catch (err) {
-    return res.status(500).json({ error: err.message })
+  const queries = [
+    {
+      size: 50,
+      query: {
+        nested: {
+          path: "partes",
+          query: { match: { "partes.nome": { query: nomeUpper, operator: "and" } } },
+          inner_hits: {}
+        }
+      },
+      sort: [{ "dataAjuizamento": { order: "desc" } }]
+    },
+    {
+      size: 50,
+      query: { match: { "partes.nome": { query: nomeUpper, operator: "and" } } },
+      sort: [{ "dataAjuizamento": { order: "desc" } }]
+    },
+    {
+      size: 50,
+      query: { query_string: { query: `*${nomeUpper}*`, fields: ["partes.nome"] } },
+      sort: [{ "dataAjuizamento": { order: "desc" } }]
+    }
+  ]
+
+  const headers = {
+    'Authorization': `APIKey ${process.env.DATAJUD_KEY}`,
+    'Content-Type': 'application/json'
   }
+  const url = `https://api-publica.datajud.cnj.jus.br/${tribunal}/_search`
+
+  for (const q of queries) {
+    try {
+      const resp = await fetch(url, { method: 'POST', headers, body: JSON.stringify(q) })
+      const data = await resp.json()
+      if (resp.ok && data.hits?.total?.value > 0) return res.status(200).json(data)
+    } catch (e) {}
+  }
+
+  return res.status(200).json({ hits: { total: { value: 0 }, hits: [] } })
 }
