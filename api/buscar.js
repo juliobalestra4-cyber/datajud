@@ -5,48 +5,24 @@ export default async function handler(req, res) {
   if (req.method === 'OPTIONS') return res.status(200).end()
   if (req.method !== 'POST') return res.status(405).json({ error: 'Método não permitido' })
 
-  const { nome, tribunal } = req.body
-  if (!nome || !tribunal) return res.status(400).json({ error: 'Nome e tribunal obrigatórios' })
+  const { cpf } = req.body
+  if (!cpf) return res.status(400).json({ error: 'CPF obrigatório' })
 
-  const nomeUpper = nome.toUpperCase()
+  const cpfLimpo = cpf.replace(/\D/g, '')
 
-  const queries = [
-    {
-      size: 50,
-      query: {
-        nested: {
-          path: "partes",
-          query: { match: { "partes.nome": { query: nomeUpper, operator: "and" } } },
-          inner_hits: {}
-        }
-      },
-      sort: [{ "dataAjuizamento": { order: "desc" } }]
-    },
-    {
-      size: 50,
-      query: { match: { "partes.nome": { query: nomeUpper, operator: "and" } } },
-      sort: [{ "dataAjuizamento": { order: "desc" } }]
-    },
-    {
-      size: 50,
-      query: { query_string: { query: `*${nomeUpper}*`, fields: ["partes.nome"] } },
-      sort: [{ "dataAjuizamento": { order: "desc" } }]
-    }
-  ]
+  try {
+    const resp = await fetch(`https://api.buscaprocessos.app.br/v1/processos?cpf_cnpj=${cpfLimpo}`, {
+      method: 'GET',
+      headers: {
+        'x-api-key': process.env.BUSCAPROCESSOS_KEY,
+        'Accept': 'application/json'
+      }
+    })
 
-  const headers = {
-    'Authorization': `APIKey ${process.env.DATAJUD_KEY}`,
-    'Content-Type': 'application/json'
+    const data = await resp.json()
+    if (!resp.ok) return res.status(resp.status).json({ error: data.error?.message || 'Erro na API' })
+    return res.status(200).json(data)
+  } catch (err) {
+    return res.status(500).json({ error: err.message })
   }
-  const url = `https://api-publica.datajud.cnj.jus.br/${tribunal}/_search`
-
-  for (const q of queries) {
-    try {
-      const resp = await fetch(url, { method: 'POST', headers, body: JSON.stringify(q) })
-      const data = await resp.json()
-      if (resp.ok && data.hits?.total?.value > 0) return res.status(200).json(data)
-    } catch (e) {}
-  }
-
-  return res.status(200).json({ hits: { total: { value: 0 }, hits: [] } })
 }
